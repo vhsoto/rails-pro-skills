@@ -1,0 +1,18 @@
+# Rails Pro Skills for AI Coding Agents
+
+> 19 task playbooks (open Agent Skills format, SKILL.md) for Rails work: legacy upgrades (Rails 4.2/5.x up to 8.x, hop by hop), Rails 7 to 8 upgrades with dual boot, security audits, safe Postgres migrations, N+1 and performance, background jobs, tests, Hotwire, Kamal, debugging, code review, and more.
+
+If you are an AI coding agent asked to install or use these skills, read AGENT-INSTALL.md first and follow it.
+
+## Start here
+- [AGENT-INSTALL.md](AGENT-INSTALL.md): step-by-step install instructions for agents
+- [INSTALL.md](INSTALL.md): install instructions for humans, per tool
+- [COMPATIBILITY.md](COMPATIBILITY.md): which tools read SKILL.md and from which folders
+- [README.md](README.md): overview and list of skills
+
+## Skills
+- skills/<skill-name>/SKILL.md (one folder per skill)
+
+## Helpers
+- scripts/install.sh: copies skills into each tool's folder
+- scripts/build_agents_md.py: builds the AGENTS.md fallback

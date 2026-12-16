@@ -1,0 +1,66 @@
+# config/deploy.yml: annotated template (Kamal 2). Verify keys against https://kamal-deploy.org for your version.
+service: myapp
+image: your-registry-user/myapp
+
+servers:
+  web:
+    - 203.0.113.10
+  job:
+    hosts:
+      - 203.0.113.10        # same box to start; move to its own host when jobs compete with web
+    cmd: bin/jobs           # Solid Queue. Sidekiq: bundle exec sidekiq -C config/sidekiq.yml
+
+proxy:
+  ssl: true                 # Let's Encrypt; DNS must already point here
+  host: app.example.com
+  healthcheck:
+    path: /up
+    interval: 3
+    timeout: 3
+
+registry:
+  username: your-registry-user
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64               # match the server CPU architecture
+
+env:
+  clear:
+    RAILS_LOG_LEVEL: info
+    WEB_CONCURRENCY: 2
+    DB_HOST: myapp-db       # accessory host name (see below)
+  secret:
+    - RAILS_MASTER_KEY
+    - POSTGRES_PASSWORD
+    - DATABASE_URL
+
+volumes:
+  - "myapp_storage:/rails/storage"
+
+accessories:
+  db:
+    image: postgres:16
+    host: 203.0.113.10
+    port: "127.0.0.1:5432:5432"     # bind to localhost, never expose 5432 publicly
+    env:
+      clear:
+        POSTGRES_USER: myapp
+        POSTGRES_DB: myapp_production
+      secret:
+        - POSTGRES_PASSWORD
+    directories:
+      - data:/var/lib/postgresql/data
+
+aliases:
+  console: app exec --interactive --reuse "bin/rails console"
+  shell:   app exec --interactive --reuse "bash"
+  logs:    app logs -f
+  dbc:     app exec --interactive --reuse "bin/rails dbconsole"
+
+# .kamal/secrets (no literal secrets in a committed file):
+#   KAMAL_REGISTRY_PASSWORD=$KAMAL_REGISTRY_PASSWORD
+#   RAILS_MASTER_KEY=$(cat config/master.key)
+#   POSTGRES_PASSWORD=$POSTGRES_PASSWORD
+#   DATABASE_URL=postgres://myapp:$POSTGRES_PASSWORD@myapp-db:5432/myapp_production

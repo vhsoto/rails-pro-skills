@@ -1,0 +1,58 @@
+# <App name>
+
+<One sentence: what the product does and who uses it.>
+
+## Stack
+- Ruby <x.y.z>, Rails <x.y>, <PostgreSQL version>, <Redis if used>
+- Frontend: <Hotwire (Turbo + Stimulus) | React via vite_rails | ...>, CSS: <Tailwind | ...>, JS: <importmap | esbuild | vite>
+- Jobs: <Solid Queue | Sidekiq>. Cache: <Solid Cache | Redis>. Auth: <Rails 8 authentication | Devise>. Authorization: <Pundit | CanCanCan | none>.
+- Deploy: <Kamal | Heroku | Render | Fly> (see `config/deploy.yml`). CI: <GitHub Actions>.
+
+## Commands (verified)
+- Setup: `bin/setup`
+- Run: `bin/dev`
+- Tests: `bundle exec rspec` (single: `bundle exec rspec spec/path_spec.rb:LINE`) | `bin/rails test` (single: `bin/rails test test/path_test.rb:LINE`)
+- Lint: `bundle exec rubocop -A <files>` (or `bundle exec standardrb --fix`); security: `bin/brakeman -q`
+- DB: `bin/rails db:migrate`, never edit `db/schema.rb` by hand
+- Console: `bin/rails console --sandbox`
+
+## Architecture rules
+- Controllers are thin: authenticate, authorize, call one service/model method, respond. Business logic: <`app/services/` | `app/models` | `app/operations`>.
+- Authorization: every controller action must <`authorize` with Pundit | scope through `current_account`>. Never use unscoped `Model.find(params[:id])`.
+- <Multi-tenancy rule, e.g. all tenant models include `BelongsToAccount` and default to `Current.account`>
+- Background jobs must be idempotent and take ids, not records. Enqueue after commit.
+- Use `params.expect` (Rails 8) / `params.require(...).permit(...)` for strong params; never `permit!`.
+- Money is stored as integer cents (`amount_cents`). Time zone: store UTC, display via `Time.zone`.
+- <Hotwire conventions: use Turbo Frames for scoped updates; respond 422 on failed form submit; no inline JS, use Stimulus>
+- <View layer: ViewComponent in `app/components`, partials only for trivial fragments>
+
+## Database and migrations
+- Postgres. Use strong_migrations rules: concurrent indexes (`disable_ddl_transaction!`), no column renames/removals without the multi-deploy dance, backfills in batches outside the schema migration.
+- Every foreign key has an index. Uniqueness is enforced by a DB unique index, not only by a validation.
+
+## Testing
+- <RSpec | Minitest>. Request specs over controller specs. Factories in `spec/factories` with traits; no fixtures.
+- New behavior needs a test written first; bug fixes need a regression test that fails before the fix.
+- Stub external HTTP with WebMock/VCR; never call real APIs. Freeze time with `travel_to`.
+- Don't skip, focus, or delete failing tests to get green.
+
+## Style and conventions
+- Follow RuboCop (`.rubocop.yml`); don't argue with the linter in code, fix or discuss the config.
+- Naming: <service objects are Verb-first `Invoices::Send`; concerns are adjectives `Archivable`>
+- Comments explain why, not what. No commented-out code.
+- i18n: user-facing strings go in `config/locales` (<es/en>), no hard-coded copy in views.
+
+## Workflow
+- Branch from `main`; small PRs; commit style: <Conventional Commits | imperative sentence>.
+- Before declaring done: run the relevant tests and the linter, and show the results.
+- Ask before: adding a gem, changing the DB schema destructively, touching auth/billing code, editing `config/credentials*`, or running anything against production.
+
+## Gotchas (the stuff that bites)
+- <e.g. `Order#total` is cached; call `recalculate!` after changing line items>
+- <e.g. Webhooks hit `/webhooks/stripe`; skip CSRF only there>
+- <e.g. System tests need Chrome; run `bin/rails test:system` separately>
+
+## Where to look
+- Architecture notes: `docs/architecture.md`
+- Runbooks: `docs/runbooks/`
+- ADRs: `docs/adr/`
