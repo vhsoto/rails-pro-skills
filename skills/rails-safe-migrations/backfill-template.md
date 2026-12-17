@@ -10,15 +10,14 @@ namespace :backfill do
     total = scope.count
     done = 0
     scope.in_batches(of: 1_000) do |batch|
-      batch.update_all("normalized_email = lower(email)")   # set-based SQL, no callbacks
-      done += batch.size
+      done += batch.update_all("normalized_email = lower(email)")   # set-based SQL, no callbacks; returns rows updated
       puts "backfilled #{done}/#{total}"
       sleep 0.1   # leave room for production traffic and replication
     end
   end
 end
 ```
-Safe to re-run: the `where(normalized_email: nil)` filter skips finished rows. For a table that gets new rows during the backfill, ship the dual-write first.
+Safe to re-run: the `where(normalized_email: nil)` filter skips finished rows. Count with the value `update_all` returns: `batch.size` after the update re-runs the batch query, which no longer matches the updated rows, and reports 0. For a table that gets new rows during the backfill, ship the dual-write first.
 
 ## Maintenance Tasks (Shopify gem): pause/resume UI, progress, throttling
 ```ruby

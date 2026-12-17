@@ -8,9 +8,9 @@ description: Build and debug Hotwire features in Rails - Turbo Drive, Turbo Fram
 Default stance: server-rendered HTML first. Add Turbo behavior with the least machinery that works, in this order: **plain links/forms (Turbo Drive) → Turbo Frame → Turbo Stream → morph refresh → Stimulus for client-only behavior**. Reach for a JS framework only for truly client-heavy widgets.
 
 ## Turbo Drive: the non-negotiable rules
-- Form submissions must respond with a **redirect (303 See Other for non-GET, which `redirect_to` does for Turbo form posts)** on success and **`status: :unprocessable_entity` (422) when re-rendering the form with errors**; otherwise Turbo ignores the response or shows nothing. Rails scaffolds do this; custom controllers often forget.
+- Form submissions must respond with a **redirect** on success and **422 when re-rendering the form with errors** (`status: :unprocessable_content` on Rack 3.1+; `:unprocessable_entity` on older Rack, which Rack 3.1+ still accepts with a deprecation warning); otherwise Turbo ignores the response or shows nothing. The Turbo handbook expects a **303** after a non-GET submission, but `redirect_to` answers **302 by default**: pass `status: :see_other`, at least after `PATCH`/`PUT`/`DELETE` as the Rails 8.1 scaffold does for `update` and `destroy` (a 302 after a real `DELETE` request makes `fetch` repeat the `DELETE` on the redirect target). Custom controllers often forget both.
   ```ruby
-  if @post.save then redirect_to @post else render :new, status: :unprocessable_entity end
+  if @post.update(post_params) then redirect_to @post, status: :see_other else render :edit, status: :unprocessable_content end
   ```
 - Use `data: { turbo_confirm: "Sure?" }` and `button_to ... method: :delete` instead of custom JS for confirms and non-GET links.
 - Opt out per element when needed: `data: { turbo: false }` (file downloads, third-party OAuth redirects).
@@ -43,7 +43,7 @@ Broadcasting over WebSockets/SSE (Action Cable, Solid Cable in Rails 8):
 <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 ```
 - Model: `broadcasts_refreshes` (or `broadcasts_refreshes_to`) → clients re-fetch the page and morph the DOM, preserving scroll and focus, with almost no per-action stream code. Great for dashboards and lists.
-- Exclude volatile client state from morphing with `data-turbo-permanent` or `data-turbo-track`; refresh debounce is built in.
+- Exclude volatile client state from morphing with `data-turbo-permanent` (stable id needed); `data-turbo-track` is for asset reloads, not morphing. Refresh debounce is built in.
 - Prefer morph refresh when many parts of a page change; prefer targeted streams when one small part changes and the page is heavy.
 
 ## Stimulus: small, reusable behavior
@@ -77,3 +77,6 @@ export default class extends Controller {
 - Request specs: `post comments_path, params: ..., as: :turbo_stream` → assert `response.media_type == Mime[:turbo_stream]` and the stream tags in `response.body`.
 - Broadcasts: `assert_turbo_stream_broadcasts` (turbo-rails test helpers) or assert the job enqueued.
 - System tests (Capybara): assert user-visible results with waiting matchers; never assert on animation timing.
+
+## Language of the output
+- **Language:** write the whole output, headings and labels included, in the user's language; translate the template headings. Keep the emoji severity markers (🔴 🟡 🟢 💬 👍) and code, file paths and identifiers unchanged.

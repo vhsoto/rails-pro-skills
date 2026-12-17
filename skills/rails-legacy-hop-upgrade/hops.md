@@ -24,13 +24,15 @@ Do each Ruby bump as its own step on the current Rails. Ruby 2.7 → 3.0 is the 
 - `protect_from_forgery` defaults to `prepend: false`.
 - `protected_attributes` and `activerecord-deprecated_finders` gems no longer supported: finish strong parameters first.
 - `record_tag_helper` moved to a gem.
-- New defaults (`load_defaults 5.0`): `belongs_to` required by default (add `optional: true` where nil is valid), per-form CSRF tokens, forgery origin check.
+- New defaults (in 5.0 they live in the generated `config/initializers/new_framework_defaults.rb`; `config.load_defaults` exists from 5.1): `belongs_to` required by default (add `optional: true` where nil is valid), per-form CSRF tokens, forgery origin check.
 - Legacy `mysql` adapter removed (use `mysql2`).
 
 ## 5.0 → 5.1 [10]
 - Top-level `HashWithIndifferentAccess` soft-deprecated.
 - `Rails.application.secrets` keys loaded as symbols.
 - `render :text` / `render nothing:` and `redirect_to :back` removed.
+- Controller `*_filter` methods (`before_filter`, `skip_before_filter`, ...) removed: use `*_action`.
+- `config.load_defaults` introduced: set it to the version the app's defaults actually match (5.0 if it ran with the 5.0 defaults initializer), not to 5.1 straight away.
 
 ## 5.1 → 5.2 [9]
 - Bootsnap added by default (optional for existing apps; check `config/boot.rb`).
@@ -38,7 +40,7 @@ Do each Ruby bump as its own step on the current Rails. Ruby 2.7 → 3.0 is the 
 - Credentials (`credentials.yml.enc`) introduced; `secrets.yml` still works. Migrate secrets later, as a separate change.
 
 ## 5.2 → 6.0 [8]
-- **Zeitwerk autoloading** becomes the default. Run `bin/rails zeitwerk:check`. Failures: file name vs constant name (acronyms), one file defining several top-level constants, `require_dependency`, concerns, `app/` in autoload paths. Temporary escape hatch `config.autoloader = :classic` (removed in 7.0).
+- **Zeitwerk autoloading** becomes the default with `load_defaults 6.0` (with older defaults the app stays in classic mode until you opt in with `config.autoloader = :zeitwerk`). Run `bin/rails zeitwerk:check`. Failures: file name vs constant name (acronyms), one file defining several top-level constants, `require_dependency`, concerns, `app/` in autoload paths. Temporary escape hatch `config.autoloader = :classic` (removed in 7.0).
 - Webpacker: usage notes; npm packages moved to the `@rails` scope (`@rails/actioncable`, `@rails/ujs`, `@rails/activestorage`).
 - `force_ssl` behaviour, signed/encrypted cookies embed purpose and expiry metadata (cookie rotation across deploy).
 - New `config.hosts` setting (development host authorization).
@@ -60,13 +62,13 @@ Do each Ruby bump as its own step on the current Rails. Ruby 2.7 → 3.0 is the 
 - HTTP → HTTPS redirects use 308.
 - Active Storage requires the `image_processing` gem.
 - New `ActiveModel::Error` class (code that inspects `errors` internals or `errors.messages` shapes can change).
-- `responders` extracted to a gem (since 4.2 default removal path; check if used).
 
 ## 6.1 → 7.0 [6]
 - **Zeitwerk required**: "Applications need to run in zeitwerk mode"; `config.autoloader=` deleted; `ActiveSupport::Dependencies` private API deleted.
-- Spring no longer in the default Gemfile.
+- Spring: if the app uses it, upgrade to `spring` ≥ 3.0.0 (otherwise ``undefined method `mechanism='``), or remove it.
 - **Sprockets is now an optional dependency**: add `sprockets-rails` explicitly if the app uses the asset pipeline.
 - `button_to` changed behaviour (renders a `<button>`; check CSS/tests).
+- Autoloading reloadable constants (`app/`) during initialization raises: wrap that code in `Rails.application.config.to_prepare` or move it out of initializers.
 - Key generator digest change requires a **cookie rotator** during deploy; `ActiveSupport::Digest` moves to SHA256; new cache serialization format.
 - Active Storage variant processor defaults to `:vips` (install libvips or keep mini_magick).
 - Schema dump includes the Rails version.
@@ -83,6 +85,7 @@ Do each Ruby bump as its own step on the current Rails. Ruby 2.7 → 3.0 is the 
 - Controller/integration tests: new exception handling.
 
 ## 7.1 → 7.2 [4]
+- **`Rails.application.secrets` is removed** (deprecated in 7.1, together with `secrets:show`/`secrets:edit`). Move every `secrets.yml` / `Rails.application.secrets` use to credentials or ENV **before** this hop, on the current Rails; grep `app config lib` for `secrets`.
 - All tests respect `active_job.queue_adapter`.
 - `alias_attribute` bypasses custom methods on the original attribute.
 - Requires Ruby 3.1+.
@@ -90,7 +93,11 @@ Do each Ruby bump as its own step on the current Rails. Ruby 2.7 → 3.0 is the 
 
 ## 7.2 → 8.0 [3]
 - The guide lists no specific upgrade notes in this section; read the Rails 8.0 release notes. Requires Ruby 3.2+.
-- Old `enum` syntax deprecations, Propshaft as default for new apps, Solid Queue/Cache/Cable defaults for new apps: adopt separately from the framework hop.
+- **Breaking removals to fix before the hop** (they were deprecations in 7.2): `enum` defined with keyword arguments (`enum status: { ... }`) is removed: change to `enum :status, { ... }` on 7.2 first (works on both); `config.read_encrypted_secrets` is removed. Read the release notes' Removals sections for every framework.
+- Propshaft, Solid Queue/Cache/Cable and the authentication generator are defaults for **new** apps only: adopt them separately from the framework hop.
 
 ## 8.0 → 8.1 [2]
 - Columns in `schema.rb` are sorted alphabetically (expect a one-time large schema diff).
+- Active Job: setting `enqueue_after_transaction_commit` to `:never`, `:always` or `:default` and the global `config.active_job.enqueue_after_transaction_commit` are removed; it is now a per-job boolean (default `false`).
+- Active Job's built-in Sidekiq adapter is deprecated: use the adapter shipped by the `sidekiq` gem (bump Sidekiq first; check its changelog for the version).
+- Requires Ruby 3.2+ (same as 8.0).

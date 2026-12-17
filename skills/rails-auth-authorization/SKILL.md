@@ -11,14 +11,14 @@ Task: what the user asked to build or review. First detect what exists (`grep -n
 
 ## Authentication (who are you?)
 
-**Greenfield, Rails 8+**: use the built-in generator: `bin/rails generate authentication`. It creates `User` (`has_secure_password`), `Session`, `Current`, `SessionsController`, `PasswordsController` (+ mailer), and an `Authentication` concern. Behavior: all controllers require authentication by default; opt out per action with `allow_unauthenticated_access only: %i[new create]`; the current user is `Current.user`. Add on top: rate limiting (`rate_limit to: 10, within: 3.minutes, only: :create` is generated for sessions), email normalization (`normalizes :email_address, with: ->(e) { e.strip.downcase }`), unique index on email, password length validation, and email verification if you need it.
+**Greenfield, Rails 8+**: use the built-in generator: `bin/rails generate authentication`. It creates `User` (`has_secure_password`), `Session`, `Current`, `SessionsController`, `PasswordsController` (+ mailer), and an `Authentication` concern. Behavior: all controllers require authentication by default; opt out per action with `allow_unauthenticated_access only: %i[new create]`; the current user is `Current.user`. Already generated (checked on Rails 8.1): `rate_limit to: 10, within: 3.minutes, only: :create` on sessions and password resets, email normalization (`normalizes :email_address, with: ->(e) { e.strip.downcase }`), a unique index on `email_address`, and password reset tokens from `has_secure_password` (`find_by_password_reset_token!`, 15-minute expiry, invalid once the password changes). Add on top: password length validation, sign-up, and email verification if you need them. Don't re-add what the generator already wrote.
 
 **Devise** (existing apps, or when you need OmniAuth, lockable, confirmable, 2FA integrations): keep Devise defaults for hashing and token handling; enable `:lockable`, `:confirmable` as needed; set `config.paranoid = true` to avoid account enumeration; customize via controllers/params sanitizer rather than monkeypatching. Never build a parallel login path.
 
 Checklist for any auth system:
 - [ ] Passwords: bcrypt via `has_secure_password`; min length 12 recommended; no custom hashing, no password truncation surprises (bcrypt 72-byte limit).
 - [ ] `reset_session` (or the generator's new session record) on login to prevent fixation; sign-out destroys the server-side session.
-- [ ] Password reset/magic-link tokens: use `generates_token_for :password_reset, expires_in: 15.minutes` (Rails 7.1+) so they invalidate when the password changes; single use; same response whether the email exists or not.
+- [ ] Password reset/magic-link tokens: on Rails 8 use the reset token `has_secure_password` provides; otherwise `generates_token_for` (Rails 7.1+) **with a block** that embeds data the reset changes, e.g. `generates_token_for(:password_reset, expires_in: 15.minutes) { password_salt&.last(10) }`. Without the block the token stays valid until it expires, even after the password was changed with it (verified). Single use; same response whether the email exists or not.
 - [ ] Rate limit login, reset, signup, and OTP endpoints (`rate_limit` or Rack::Attack, throttle by IP **and** by email).
 - [ ] Cookies: `secure`, `httponly`, `same_site: :lax`; `config.force_ssl = true`.
 - [ ] 2FA for admins (`rotp` + recovery codes, or passkeys via WebAuthn).
@@ -44,7 +44,9 @@ class ApplicationController < ActionController::Base
       f.json { head :forbidden }
     end
   end
-  private def skip_pundit? = devise_controller? || action_name == "up"
+  # Devise controllers skip Pundit. With the Rails 8 authentication generator, add
+  # `skip_after_action :verify_authorized` in SessionsController and PasswordsController instead.
+  private def skip_pundit? = respond_to?(:devise_controller?, true) && devise_controller?
 end
 
 # app/policies/project_policy.rb

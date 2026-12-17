@@ -22,7 +22,7 @@ Kamal builds your Docker image, pushes it to a registry, and runs it on your ser
 - `env:` `clear:` for non-secret values (`RAILS_ENV` is already production; `SOLID_QUEUE_IN_PUMA: true` for single-box), `secret:` names for sensitive ones.
 - `builder: arch: amd64` (match the server arch; building on an Apple Silicon Mac for an amd64 server needs this or a remote builder). A `remote:` builder or CI-based deploy avoids slow cross-arch builds.
 - `volumes:` for SQLite/Active Storage disk (`"app_storage:/rails/storage"`); persist data **outside** the container. Back it up.
-- `accessories:` for Postgres/Redis/etc. (own image, host, port bound to a private interface, `directories:` for data, env secrets). For production-critical databases prefer a managed DB (RDS, Neon, Supabase, DigitalOcean Managed) over an accessory; if you use an accessory, schedule backups and test restores.
+- `accessories:` for Postgres/Redis/etc. (own image, host, port bound to a private interface, `directories:` for data, env secrets). The official `postgres:18` image changed its data path (`PGDATA=/var/lib/postgresql/18/docker`, mount `/var/lib/postgresql`); don't bump a Postgres major by editing the image tag on an existing volume. For production-critical databases prefer a managed DB (RDS, Neon, Supabase, DigitalOcean Managed) over an accessory; if you use an accessory, schedule backups and test restores.
 - Multiple apps on one host work behind one proxy by distinct hosts.
 
 ## Deploy day routine
@@ -63,3 +63,6 @@ Aliases in `deploy.yml` (`aliases: { console: app exec -i --reuse "bin/rails con
 - Don't run `kamal remove`, `kamal accessory remove`, or anything that deletes volumes/data without explicit user confirmation and a verified backup.
 - Never print or commit secrets; `kamal secrets print` output stays in the terminal.
 - Production deploys are run by the human (or CI with protected environment); propose the command and its expected effect rather than running a deploy yourself unless asked.
+
+## Language of the output
+- **Language:** write the whole output, headings and labels included, in the user's language; translate the template headings. Keep the emoji severity markers (🔴 🟡 🟢 💬 👍) and code, file paths and identifiers unchanged.

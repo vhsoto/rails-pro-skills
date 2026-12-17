@@ -41,7 +41,7 @@ volumes:
 
 accessories:
   db:
-    image: postgres:16
+    image: postgres:16          # postgres:18+ images use PGDATA /var/lib/postgresql/18/docker: mount /var/lib/postgresql instead, and upgrade majors with pg_upgrade/dump, never by changing the tag on existing data
     host: 203.0.113.10
     port: "127.0.0.1:5432:5432"     # bind to localhost, never expose 5432 publicly
     env:

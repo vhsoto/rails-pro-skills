@@ -44,7 +44,7 @@ BUNDLE_GEMFILE=Gemfile.next bundle update rails   # or bundle install; resolve c
 BUNDLE_GEMFILE=Gemfile.next bundle exec rails runner 'puts Rails.version'
 BUNDLE_GEMFILE=Gemfile.next bundle exec rails zeitwerk:check    # Rails 6+ only
 ```
-Fix boot errors before running tests. Typical boot errors: removed configuration keys (`config.secrets`, old `cache_store` options), gems that call removed APIs (`alias_method_chain`, `before_filter` is still an alias in 5.x but gone later), initializers that reference framework internals.
+Fix boot errors before running tests. Typical boot errors: removed configuration keys (`config.secrets`, old `cache_store` options), gems that call removed APIs (`alias_method_chain` removed in 5.1; `before_filter` and the other `*_filter` methods are deprecated in 5.0 and removed in 5.1: use `before_action`), initializers that reference framework internals.
 
 ### D. Tests
 1. Run the suite with `BUNDLE_GEMFILE=Gemfile.next`, per folder if CI does.
@@ -54,7 +54,7 @@ Fix boot errors before running tests. Typical boot errors: removed configuration
 5. Compare against the baseline list.
 
 ### E. Deprecations
-- Run the suite on the new version with deprecations visible: `bundle exec rails test` output, `--deprecation-out` in RSpec, or `config.active_support.deprecation = :stderr`. With next_rails, `bin/next` is an alias for `BUNDLE_GEMFILE=Gemfile.next`, and next_rails can record deprecations (see its README).
+- Run the suite on the new version with deprecations visible: `bundle exec rails test` output, `--deprecation-out` in RSpec, or `config.active_support.deprecation = :stderr`. With next_rails, the gem's `next` executable runs a command with `BUNDLE_GEMFILE=Gemfile.next` (`next bundle install`, `next rspec`), and next_rails can record deprecations (see its README). `next` passes arguments to `bundle exec` unquoted, so for arguments with spaces (`rails runner 'puts Rails.version'`) use `BUNDLE_GEMFILE=Gemfile.next` explicitly.
 - Fix deprecations that belong to the app; list gem-originated ones with the gem to bump.
 - Deprecations on the current hop are the breakage of the next hop.
 

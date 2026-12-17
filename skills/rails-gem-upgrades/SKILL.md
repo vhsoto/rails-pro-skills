@@ -13,9 +13,9 @@ Scope: what the user asked for (a gem name, 'security', or 'all'); default: secu
 ```bash
 bundle outdated --strict            # respects Gemfile constraints: what you can update now
 bundle outdated --only-explicit     # only gems you list in the Gemfile
-bundle exec bundler-audit check --update
+bundle exec bundler-audit check --update   # bin/bundler-audit check --update on Rails 8.1+; without bundle exec if the gem is not in the Gemfile
 bundle exec bundle_report outdated   # (next_rails) age and how far behind
-bundle exec bundle_report compatibility --rails-version=8.0
+bundle exec bundle_report compatibility --rails-version=8.1   # the next Rails minor you plan to reach
 ```
 Build a table: gem | current | latest | gap (patch/minor/major) | direct or transitive | advisory? | risk | notes. To see who requires a transitive gem, use `bundle exec gem dependency -R <gem>` (reverse dependencies) or grep `Gemfile.lock`.
 
@@ -31,7 +31,7 @@ Never run bare `bundle update` on a production app: it changes everything at onc
 1. Read the changelog/release notes **between your version and the target** (GitHub releases, `CHANGELOG.md`, `bundle open gem`, or the gem's homepage via `bundle info gem`). Note: removed APIs, changed defaults, new required config, Ruby/Rails minimums, dropped adapters.
 2. Search the codebase for uses of the removed/changed APIs: `grep -rn "SomeRemovedMethod" app lib config spec`.
 3. `bundle update gem --conservative`, review the `Gemfile.lock` diff: unexpected bumps of other gems are a signal.
-4. Run the full suite and boot the app in development (`bin/rails runner 'puts :ok'`, `bin/rails s` and click the affected flow). For gems that touch production-only paths (`puma`, `pg`, `sidekiq`, `bootsnap`, `aws-sdk`, asset tooling), also run the production boot: `RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/rails runner 'puts :ok'` and a Docker build if applicable.
+4. Run the full suite and boot the app in development (`bin/rails runner 'puts :ok'`, `bin/rails s` and click the affected flow). For gems that touch production-only paths (`puma`, `pg`, `sidekiq`, `bootsnap`, `aws-sdk`, asset tooling), also run the production boot: `RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/rails runner 'puts :ok'` (`SECRET_KEY_BASE_DUMMY` needs Rails 7.1+; on older apps pass a throwaway `SECRET_KEY_BASE`) and a Docker build if applicable.
 5. Fix deprecation warnings introduced (run tests with warnings visible: `RUBYOPT=-W:deprecated` and Rails' deprecation behavior in test set to `:stderr` or `:raise`).
 6. Commit message: gem, versions, why, link to changelog, what you verified, any follow-up. One gem or group per commit makes `git revert` trivial.
 

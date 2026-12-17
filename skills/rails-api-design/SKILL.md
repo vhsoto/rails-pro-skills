@@ -73,3 +73,6 @@ RSpec.describe "API v1 projects", type: :request do
   end
 end
 ```
+
+## Language of the output
+- **Language:** write the whole output, headings and labels included, in the user's language; translate the template headings. Keep the emoji severity markers (🔴 🟡 🟢 💬 👍) and code, file paths and identifiers unchanged.

@@ -25,7 +25,7 @@ Goal: ship the upgrade in many small, boring, mergeable PRs while production kee
 ## Step 1: Set up dual boot
 See [dual-boot-setup.md](dual-boot-setup.md) for the exact Gemfile and CI snippets.
 - Add `gem "next_rails"` at the top level of the Gemfile, run `bundle install`, then `bundle exec next_rails --init`. It creates `Gemfile.next` (a symlink to `Gemfile`) and adds a `next?` helper at the top of the Gemfile. It does not edit the `rails` line: branch it yourself, then check with `grep rails Gemfile`.
-- In the Gemfile branch versions: `gem "rails", next? ? "~> 8.0.0" : "~> 7.2.0"`.
+- In the Gemfile branch versions: `gem "rails", next? ? "~> 8.1.0" : "~> 8.0.0"` (one minor apart).
 - `BUNDLE_GEMFILE=Gemfile.next bundle install` and fix resolution conflicts one gem at a time. Commit `Gemfile.next.lock`.
 - Always keep both lockfiles in sync: any `bundle update` for the current set needs the same command with `BUNDLE_GEMFILE=Gemfile.next`.
 - Add a CI job that runs the suite under `BUNDLE_GEMFILE=Gemfile.next`. Allow it to fail at first (`continue-on-error`), then make it required once green.
@@ -49,7 +49,7 @@ Loop until the next-version suite equals the current-version suite:
 4. Remove dual-boot scaffolding in a final cleanup PR: `next?` conditionals, shims, the CI job, `next_rails` if unused.
 
 ## Typical breakage to look for (verify each against the guide for your hop)
-- Removed or changed APIs that were deprecated in the previous minor: the enum keyword syntax (`enum status: {...}` → `enum :status, {...}`), `alias_attribute` behaviour, connection handling (`with_connection`), autoload paths, `Rails.application.secrets`.
+- Removed or changed APIs that were deprecated in the previous minor: `Rails.application.secrets` (removed in 7.2), the enum keyword syntax (`enum status: {...}` → `enum :status, {...}`, removed in 8.0), `alias_attribute` behaviour (7.2), connection handling (`with_connection`), autoload paths, Active Job `enqueue_after_transaction_commit` values (8.1). The rails-legacy-hop-upgrade skill's `hops.md` lists them per hop.
 - Gems pinned to old Rails (`activeadmin`, `devise`, `paper_trail`, `rspec-rails`, `factory_bot_rails`, `sidekiq`, `pg`). Check each changelog for the target version, bump the gem on the **current** Rails first when it supports both.
 - Ruby 3.x keyword-argument and frozen-string issues, Zeitwerk constant naming, Psych/YAML `unsafe_load` changes.
 - Asset pipeline changes (Sprockets vs Propshaft), JS bundling, and Dockerfile/Kamal defaults if the team adopts the new generator output (adopt later, separately).

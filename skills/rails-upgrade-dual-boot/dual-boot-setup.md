@@ -15,9 +15,9 @@ end
 ruby file: ".ruby-version"
 
 if next?
-  gem "rails", "~> 8.0.0"
+  gem "rails", "~> 8.1.0"
 else
-  gem "rails", "~> 7.2.0"
+  gem "rails", "~> 8.0.0"
 end
 
 # Gems that need different versions per Rails version:
@@ -27,13 +27,14 @@ end
 ## Commands
 ```bash
 next_rails --init                           # creates Gemfile.next symlink + helper
-BUNDLE_GEMFILE=Gemfile.next bundle install   # or: next bundle install
+BUNDLE_GEMFILE=Gemfile.next bundle install   # or: next bundle install (the gem's `next` executable)
 BUNDLE_GEMFILE=Gemfile.next bin/rails runner 'puts Rails.version'
 BUNDLE_GEMFILE=Gemfile.next bundle exec rspec   # or rails test
 BUNDLE_GEMFILE=Gemfile.next bundle update rails --conservative
 ```
 
 If the symlink does not work on your platform or CI, copy the Gemfile and keep both in sync.
+`next <command>` passes its arguments to `bundle exec` unquoted: for arguments with spaces use `BUNDLE_GEMFILE=Gemfile.next <command>`.
 
 ## GitHub Actions matrix
 ```yaml

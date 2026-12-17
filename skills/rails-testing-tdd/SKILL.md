@@ -52,7 +52,7 @@ RSpec.describe "Projects", type: :request do
 
     it "re-renders with errors (422) when invalid" do
       post projects_path, params: { project: { name: "" } }
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content) # :unprocessable_entity on Rack < 3.1
     end
 
     it "does not let user B read user A's project" do
@@ -63,7 +63,7 @@ RSpec.describe "Projects", type: :request do
   end
 end
 ```
-- Minitest equivalent: `ActionDispatch::IntegrationTest`, fixtures or factories per project convention, `assert_difference`, `assert_enqueued_with`, `assert_response :unprocessable_entity`.
+- Minitest equivalent: `ActionDispatch::IntegrationTest`, fixtures or factories per project convention, `assert_difference`, `assert_enqueued_with`, `assert_response :unprocessable_content` (`:unprocessable_entity` on Rack < 3.1).
 
 ## Flaky and slow test triage
 Flaky: (1) run the single test 50 times (`for i in $(seq 50); do bundle exec rspec path:LINE || break; done`), (2) run with the same seed (`--seed N`) and bisect order dependence (`rspec --bisect`), (3) usual suspects: time (`Time.now` without freezing), ordering (`.first` without `order`), shared state/globals/class attributes/`Current`, async JS in system tests (use Capybara's waiting matchers like `expect(page).to have_content` instead of `sleep` or `find` without wait), leaked WebMock stubs, parallel DB collisions, unique-constraint collisions from sequences.
@@ -74,3 +74,6 @@ Slow: `--profile 10` to list slowest examples; replace `create` with `build_stub
 - Full affected spec files pass; run the broader suite if models/routes/shared code changed.
 - No `skip`/`pending` left behind, no focused `fit`/`:focus`/`it.only` equivalents, no commented-out tests.
 - Report: tests added (names), commands run, result, coverage gaps you chose not to cover and why.
+
+## Language of the output
+- **Language:** write the whole output, headings and labels included, in the user's language; translate the template headings. Keep the emoji severity markers (🔴 🟡 🟢 💬 👍) and code, file paths and identifiers unchanged.

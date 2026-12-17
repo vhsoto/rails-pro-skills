@@ -26,10 +26,10 @@ Never optimize by guessing. Measure, change one thing, measure again. Target: th
 |---|---|
 | Need the association rows, and no filter on it | `preload(:comments)` (separate query) |
 | Filter/order by the association's columns | `eager_load(:comments)` + `where(comments: {...})` (single LEFT JOIN) |
-| Not sure | `includes` (Rails chooses; becomes a JOIN when you reference the table) |
+| Not sure | `includes` (Rails chooses; becomes a JOIN when you filter with a hash condition on the association or call `.references(:comments)`; a string `where` alone does not switch it) |
 | Only need a count | `counter_cache: true` (add column + backfill) or `group(:post_id).count` in one query; avoid `post.comments.count` in a loop |
 | Only need one or two columns | `pluck(:id, :name)` / `select` instead of loading models |
-| Existence check | `exists?` not `count > 0` or `any?` on an unloaded relation |
+| Existence check | `exists?` (or `any?`/`empty?`, which run the same `SELECT 1 ... LIMIT 1` on an unloaded relation), not `count > 0`; on an already loaded collection `any?` uses the loaded records |
 | Nested | `includes(comments: [:author, { reactions: :user }])` |
 | Polymorphic | `includes` works but is one query per type; check it |
 | Large iteration | `find_each` / `in_batches` (+ eager load inside the block) |
@@ -60,3 +60,6 @@ Rules of thumb:
 - `after_save` callbacks that query per record in bulk imports (use `insert_all`/`upsert_all`, which skip callbacks, on purpose, and document it)
 - `includes` + `joins` + `distinct` + `order` combos that explode rows; test the SQL.
 - Caching as a first resort: fix the query before adding a cache (see rails-caching-strategy).
+
+## Language of the output
+- **Language:** write the whole output, headings and labels included, in the user's language; translate the template headings. Keep the emoji severity markers (🔴 🟡 🟢 💬 👍) and code, file paths and identifiers unchanged.

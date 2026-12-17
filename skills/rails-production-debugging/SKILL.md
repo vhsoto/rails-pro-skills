@@ -42,7 +42,7 @@ List 3 candidate causes ranked by likelihood and by test cost. For each, name th
 | `PG::ConnectionBad`/timeouts | pool size vs threads, DB failover, idle connections killed by proxy, long transactions |
 
 ## 3. Production console rules (only if needed and approved)
-- Open a **sandboxed or read-only** console: `bin/rails console --sandbox` rolls back all changes on exit. For read-only access: `ActiveRecord::Base.connected_to(role: :reading) { ... }` when replicas exist, or a read-only DB user.
+- Open a **sandboxed or read-only** console: `bin/rails console --sandbox` rolls back database changes on exit, but it is **not** harmless in production: it keeps one transaction open for the whole session, so any write takes row locks that block live requests until you exit, and side effects outside the database (emails, jobs pushed to Redis/Sidekiq, API calls, files) are not rolled back. Never write in it on production; prefer read-only access. For read-only access: `ActiveRecord::Base.connected_to(role: :reading) { ... }` when replicas exist, or a read-only DB user.
 - Query narrowly (`find`, `where(...).limit(20)`), print only needed columns, never dump PII into chat or tickets.
 - Prefer reproducing with a copy of the data (anonymized staging) over poking production.
 

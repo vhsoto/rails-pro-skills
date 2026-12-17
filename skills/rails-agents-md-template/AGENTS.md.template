@@ -12,9 +12,9 @@
 - Setup: `bin/setup`
 - Run: `bin/dev`
 - Tests: `bundle exec rspec` (single: `bundle exec rspec spec/path_spec.rb:LINE`) | `bin/rails test` (single: `bin/rails test test/path_test.rb:LINE`)
-- Lint: `bundle exec rubocop -A <files>` (or `bundle exec standardrb --fix`); security: `bin/brakeman -q`
+- Lint: `bundle exec rubocop -a <files>` (safe autocorrect; `-A` also applies unsafe corrections) (or `bundle exec standardrb --fix`); security: `bin/brakeman -q`
 - DB: `bin/rails db:migrate`, never edit `db/schema.rb` by hand
-- Console: `bin/rails console --sandbox`
+- Console: `bin/rails console --sandbox` (development/staging; it rolls back DB changes only)
 
 ## Architecture rules
 - Controllers are thin: authenticate, authorize, call one service/model method, respond. Business logic: <`app/services/` | `app/models` | `app/operations`>.

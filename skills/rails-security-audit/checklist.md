@@ -37,7 +37,7 @@
 
 ## Dependencies and platform
 - [ ] Brakeman clean or each ignore justified
-- [ ] bundler-audit clean
+- [ ] bundler-audit clean (and every ignore in `config/bundler-audit.yml` justified)
 - [ ] JS audit clean
 - [ ] Ruby/Rails on supported versions
 - [ ] Dockerfile runs as non-root; no secrets baked into image layers

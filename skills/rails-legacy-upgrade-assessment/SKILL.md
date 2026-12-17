@@ -20,11 +20,11 @@ ls spec test 2>/dev/null; grep -nE "rspec|minitest|factory|mocha|database_cleane
 ls db/schema.rb db/structure.sql 2>/dev/null; grep -nE "adapter" config/database.yml | head
 cat Dockerfile .ruby-version 2>/dev/null | head -5; ls .github/workflows .circleci .travis.yml 2>/dev/null
 ```
-Record: Ruby version, Rails version (exact patch), Bundler version, database adapter, test framework, asset pipeline (Sprockets / Webpacker / importmap / jsbundling), autoloader (classic before 6, Zeitwerk from 6), CI system, deploy target.
+Record: Ruby version, Rails version (exact patch), Bundler version, database adapter, test framework, asset pipeline (Sprockets / Webpacker / importmap / jsbundling), autoloader (classic up to 5.2; Zeitwerk is the default from 6.0 with `load_defaults 6.0`, classic is still allowed in 6.x and removed in 7.0), CI system, deploy target.
 
 ## 2. Support status
-- Check the current Ruby and Rails maintenance status on https://rubyonrails.org/maintenance and https://www.ruby-lang.org/en/downloads/branches/. Rails below 7.1 and Ruby below 3.2 are end-of-life as of late 2026; treat "EOL" as a reason to upgrade, and confirm the dates on those pages rather than from memory.
-- Run a vulnerability scan of the locked gems: `bundle exec bundler-audit check` (install the `bundler-audit` gem globally if it is not in the Gemfile; if the command is "not found" after a user install, look in `$(ruby -e 'puts Gem.user_dir')/bin`). Count advisories per gem; old `rack`, `nokogiri`, `actionpack`, `puma` versions usually dominate.
+- Check the current Ruby and Rails maintenance status on https://rubyonrails.org/maintenance and https://www.ruby-lang.org/en/downloads/branches/. As of December 2026 only Rails 8.1 still receives security fixes (8.0 security support ended 2026-11-07; 7.2 ended 2026-08-09), and Ruby 3.2 and older are end-of-life (3.2 EOL 2026-04-01; 3.3 is in security maintenance until about 2027-03-31). Treat "EOL" as a reason to upgrade, and confirm the dates on those pages at the time of the assessment rather than from memory.
+- Run a vulnerability scan of the locked gems with `bundler-audit check --update`. If `bundler-audit` is in the Gemfile, run it as `bundle exec bundler-audit check --update` (or `bin/bundler-audit` on Rails 8.1+, which also reads `config/bundler-audit.yml`). If it is not in the Gemfile, `bundle exec` will fail: install it as a tool (`gem install bundler-audit`) and run `bundler-audit check --update` **without** `bundle exec` (if the command is "not found" after a user install, look in `$(ruby -e 'puts Gem.user_dir')/bin`). Count advisories per gem; old `rack`, `nokogiri`, `actionpack`, `puma` versions usually dominate.
 
 ## 3. Test suite baseline (the upgrade is only verifiable against it)
 1. Boot check: `bundle exec rails runner 'puts Rails.version'`.

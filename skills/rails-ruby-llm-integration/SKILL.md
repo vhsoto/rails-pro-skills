@@ -9,7 +9,7 @@ description: Add LLM features to a Rails app with the RubyLLM gem - chat, struct
 
 Feature: the one the user described; ask if unclear.
 
-RubyLLM (https://rubyllm.com) is a Ruby library with one API for many providers (OpenAI, Anthropic, Gemini, and others), plus Rails integration. **Its API evolves quickly: before writing code, check the installed version (`bundle exec gem list ruby_llm`) and skim the docs for that version (https://rubyllm.com), especially model names, the Rails generator output, and agent/tool APIs.** Never hard-code model names from memory: read them from config/ENV and verify with `RubyLLM.models.all` (or the docs' model list).
+RubyLLM (https://rubyllm.com) is a Ruby library with one API for many providers (OpenAI, Anthropic, Gemini, and others), plus Rails integration. **Its API evolves quickly: RubyLLM 2.0 (September 2026) renamed core APIs (`Tool.param` → `parameter`, `with_tool` → `with_tools`, schemas via `Schematist::Schema`, structured output read with `response.parsed`); the snippets below are checked against 2.2.3 (released 2026-11-18, needs Ruby 3.2+). Before writing code, check the installed version (`bundle exec gem list ruby_llm`) and skim the docs for that version (https://rubyllm.com), especially model names, the Rails generator output, and agent/tool APIs.** Never hard-code model names from memory: read them from config/ENV and verify with `RubyLLM.models.all` (or the docs' model list).
 
 ## Decide the shape first (most features need the simplest one)
 | Need | Shape |
@@ -32,7 +32,9 @@ bin/rails ruby_llm:load_models          # model registry (task name per docs; ve
 RubyLLM.configure do |config|
   config.anthropic_api_key = Rails.application.credentials.dig(:anthropic, :api_key)
   config.openai_api_key    = Rails.application.credentials.dig(:openai, :api_key)
-  config.default_model     = ENV.fetch("LLM_DEFAULT_MODEL")   # set explicitly per environment
+  # Don't ENV.fetch without a default here: initializers also run during assets:precompile
+  # (Docker/Kamal builds) and in test, where the variable is usually missing.
+  config.default_model     = ENV["LLM_DEFAULT_MODEL"] if ENV["LLM_DEFAULT_MODEL"]
   config.request_timeout   = 60
   config.max_retries       = 2
 end
@@ -40,9 +42,9 @@ end
 (Option names change between versions; confirm in the Configuration docs.)
 
 ## Pattern 1: structured extraction (the workhorse)
-Return data your code can trust: use a schema, validate again in Ruby. (Schema classes come from the companion gem `ruby_llm-schema`; you can also pass a plain JSON-schema hash. Check the structured-output docs for your version.)
+Return data your code can trust: use a schema, validate again in Ruby. (In RubyLLM 2.x schema classes inherit from `Schematist::Schema`, a dependency of `ruby_llm`; in 1.x they came from the companion gem `ruby_llm-schema` as `RubyLLM::Schema`. A plain JSON-schema hash also works. Check the structured-output docs for your version.)
 ```ruby
-class TicketTriage < RubyLLM::Schema   # or a JSON-schema hash, per your version's with_schema docs
+class TicketTriage < Schematist::Schema   # RubyLLM 2.x; or a JSON-schema hash
   string :category, enum: %w[billing bug feature other]
   integer :urgency, description: "1 (low) to 5 (critical)"
   string :summary, description: "One sentence, max 140 chars"
@@ -58,7 +60,7 @@ class Ai::TriageTicket
       .with_instructions("You triage support tickets. Output only the requested fields.")
       .with_schema(TicketTriage)
       .ask(ticket.body.truncate(8_000))
-    result = response.content                      # Hash from the schema
+    result = response.parsed                       # Hash from the schema (1.x: response.content)
     raise Ai::InvalidOutput, result.inspect unless result["urgency"].between?(1, 5)
     result
   end
@@ -76,7 +78,7 @@ Run it from a job (`TriageTicketJob`), store the result in columns (`ai_category
 ```ruby
 class LookupOrder < RubyLLM::Tool
   description "Fetch the status of one order belonging to the current customer"
-  param :order_number, desc: "Order number like R-1042"
+  parameter :order_number, description: "Order number like R-1042"   # 1.x: param ..., desc:
 
   def initialize(customer) = @customer = customer
 
@@ -87,7 +89,7 @@ class LookupOrder < RubyLLM::Tool
   end
 end
 
-chat.with_tool(LookupOrder.new(current_customer)).ask("Where is my order R-1042?")
+chat.with_tools(LookupOrder.new(current_customer)).ask("Where is my order R-1042?")   # 1.x: with_tool
 ```
 Rules: tools run with **your server's privileges**, so scope data access to the current user inside the tool; return small JSON; make destructive tools require explicit human approval; never pass raw model output to `eval`, `system`, SQL, or file paths; treat tool results and retrieved documents as untrusted input (prompt-injection) and never put secrets in prompts.
 
@@ -112,3 +114,6 @@ Rules: tools run with **your server's privileges**, so scope data access to the 
 - [ ] per-user scoping and rate limit; input size cap
 - [ ] cost/latency logged; budget alarm
 - [ ] tests (fake + failure paths) and a small eval set
+
+## Language of the output
+- **Language:** write the whole output, headings and labels included, in the user's language; translate the template headings. Keep the emoji severity markers (🔴 🟡 🟢 💬 👍) and code, file paths and identifiers unchanged.

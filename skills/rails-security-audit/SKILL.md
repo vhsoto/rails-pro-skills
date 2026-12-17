@@ -8,8 +8,8 @@ description: Run a structured security audit of a Rails app - Brakeman, bundler-
 Audit in this order. Write findings as you go; do not fix anything until the report is delivered unless the user asked for fixes.
 
 ## 1. Automated pass (5 minutes)
-1. `bundle exec brakeman -q --no-pager -w2 --format json -o /tmp/brakeman.json` (or `bin/brakeman` if the Rails 8 binstub exists). Read every warning; confidence "Weak" still deserves a look when the warning type is SQL, command injection, or mass assignment. If `config/brakeman.ignore` exists, review it: an ignore without a note is a finding.
-2. `bundle exec bundler-audit check --update` for vulnerable gems. If bundler-audit is not in the Gemfile, install it as a tool (`gem install bundler-audit`); if the shell then says `command not found`, run it from `$(ruby -e 'puts Gem.user_dir')/bin/bundler-audit`. Report advisory counts grouped by gem; on old apps `rack`, `nokogiri`, `actionpack` and `puma` dominate. For JS: `bin/importmap audit` or `yarn audit`/`npm audit --omit=dev`.
+1. `bundle exec brakeman -q --no-pager -w2 --format json -o /tmp/brakeman.json` (or `bin/brakeman` if the binstub exists, which new apps have since Rails 7.2). Read every warning; confidence "Weak" still deserves a look when the warning type is SQL, command injection, or mass assignment. If `config/brakeman.ignore` exists, review it: an ignore without a note is a finding.
+2. Vulnerable gems: on Rails 8.1+ apps run `bin/bundler-audit check --update` (the binstub adds the ignore list in `config/bundler-audit.yml`; review that list like `brakeman.ignore`: an ignore without a reason is a finding). Otherwise, if `bundler-audit` is in the Gemfile run `bundle exec bundler-audit check --update`; if it is not, `bundle exec` fails, so install it as a tool (`gem install bundler-audit`) and run `bundler-audit check --update` without `bundle exec` (if the shell says `command not found`, run `$(ruby -e 'puts Gem.user_dir')/bin/bundler-audit check --update`). Report advisory counts grouped by gem; on old apps `rack`, `nokogiri`, `actionpack` and `puma` dominate. For JS: `bin/importmap audit`, `npm audit --omit=dev`, `yarn audit` (Yarn 1) or `yarn npm audit` (Yarn 2+).
 3. Confirm Ruby and Rails are on supported patch versions. EOL framework = High finding on its own.
 
 ## 2. Manual pass: the issues scanners miss
@@ -32,7 +32,7 @@ Work through [checklist.md](checklist.md). The highest-yield checks:
 - Command: backticks, `system`, `exec`, `Open3`, `open(url)` with user input (also SSRF). Use argument arrays, never a string.
 - `constantize`, `send`, `public_send`, `Marshal.load`, `YAML.load` on user input.
 - XSS: `raw`, `html_safe`, `<%== %>`, `sanitize` with loose allow-lists, `content_tag` with user attributes, JSON embedded in script tags, Markdown rendering without sanitizing.
-- Open redirect: `redirect_to params[:return_to]` (Rails raises on external hosts by default; check for `allow_other_host: true`).
+- Open redirect: `redirect_to params[:return_to]`. Rails raises on external hosts only when `raise_on_open_redirects` is on (default with `load_defaults` 7.0+; check the setting in older or partially upgraded apps), and `allow_other_host: true` turns the check off.
 - Path traversal: `send_file`/`File.read` with user-controlled names.
 
 **Authentication and sessions**
@@ -40,7 +40,7 @@ Work through [checklist.md](checklist.md). The highest-yield checks:
 - User enumeration through different error messages or timing on login/reset.
 
 **Config and secrets**
-- `config.force_ssl = true` in production; `config.hosts` set; `filter_parameters` covers tokens, secrets, card data; `config/master.key` and `.env` not in git (`git log --all -- config/master.key`); no secrets in `config/*.yml`, JS bundles, or CI logs.
+- `config.force_ssl = true` in production (Rails 8.1 generates it, and `config.assume_ssl`, commented out: behind an SSL-terminating proxy such as kamal-proxy enable both); `config.hosts` set; `filter_parameters` covers tokens, secrets, card data; `config/master.key` and `.env` not in git (`git log --all -- config/master.key`); no secrets in `config/*.yml`, JS bundles, or CI logs.
 - CSP initializer exists and is not fully commented out. CORS (`rack-cors`) is not `origins "*"` with credentials.
 - Debug and admin surfaces: Sidekiq Web, Mission Control Jobs, `/rails/info`, GraphQL introspection, `letter_opener_web`, Flipper UI must sit behind authentication in production.
 

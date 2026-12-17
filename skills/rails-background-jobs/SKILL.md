@@ -5,12 +5,12 @@ description: Design, review, and debug Rails background jobs on Sidekiq or Solid
 
 # Rails background jobs (Sidekiq and Solid Queue)
 
-First detect the stack: `grep -n "queue_adapter\|sidekiq\|solid_queue" Gemfile config/**/*.rb` and look for `config/sidekiq.yml`, `config/queue.yml`, `config/recurring.yml`. Do not mix the two idioms. Prefer **Active Job** as the interface (`ApplicationJob`) unless Sidekiq-specific features are required (e.g. batches, Pro/Enterprise middleware).
+First detect the stack: `grep -n "queue_adapter\|sidekiq\|solid_queue" Gemfile config/**/*.rb` and look for `config/sidekiq.yml`, `config/queue.yml`, `config/recurring.yml`. Do not mix the two idioms. Prefer **Active Job** as the interface (`ApplicationJob`) unless Sidekiq-specific features are required (e.g. batches, Pro/Enterprise middleware). On Rails 8.1 the Active Job adapter built into Rails for Sidekiq is deprecated in favour of the one shipped by the `sidekiq` gem: keep Sidekiq current and check its changelog.
 
 ## The five rules of a good job
 1. **Idempotent.** The job may run twice (retry after a timeout, worker killed mid-way, duplicate enqueue). Running it again must not double-charge, double-email, or double-insert. Use a state check at the top (`return if order.paid?`), a unique DB constraint, an idempotency key sent to the external API, or an `update_all` with a guarded WHERE.
 2. **Small arguments.** Pass ids and primitives, never records or large payloads. With Active Job, GlobalID serializes records, but a deleted record raises `ActiveJob::DeserializationError`; handle it with `discard_on ActiveJob::DeserializationError` when the record disappearing is a valid outcome. For Sidekiq-native jobs, arguments must be JSON types (strings, integers, hashes with string keys).
-3. **Enqueue after commit.** Enqueuing inside a transaction can run the job before the row is visible. Use `after_commit` callbacks, or (Rails 7.2+) Active Job's `enqueue_after_transaction_commit` setting. Verify the version/setting in your app rather than assuming the default. Sidekiq-native: `after_commit { MyJob.perform_async(id) }`.
+3. **Enqueue after commit.** Enqueuing inside a transaction can run the job before the row is visible. Use `after_commit` callbacks, or Active Job's `enqueue_after_transaction_commit` (Rails 7.2+). Its shape changed: 7.2 accepted `:never`/`:always`/`:default` and a global config; 8.0 deprecated those and 8.1 removed them, so on 8.x set it per job (`self.enqueue_after_transaction_commit = true` in `ApplicationJob` or a specific job; default `false`, verified on 8.1). Check the installed version before writing it. Sidekiq-native: `after_commit { MyJob.perform_async(id) }`.
 4. **Bounded retries with the right policy per error.** Retry transient errors (timeouts, 429, 5xx, deadlocks), discard permanent ones (404/422 from an API, record gone), and alert on exhaustion. Never retry forever.
 5. **One job, one responsibility, short.** Long work is split into batches: a parent job enqueues children by id range (`find_in_batches` → `perform_all_later` in Rails 7.1+). Anything over a few minutes needs checkpoints.
 
@@ -19,7 +19,7 @@ First detect the stack: `grep -n "queue_adapter\|sidekiq\|solid_queue" Gemfile c
 class SyncInvoiceJob < ApplicationJob
   queue_as :integrations
   retry_on Faraday::TimeoutError, Faraday::ConnectionFailed,
-           wait: :polynomially_longer, attempts: 8
+           wait: :polynomially_longer, attempts: 8   # Rails 7.1+ (:exponentially_longer before)
   retry_on ActiveRecord::Deadlocked, wait: 5.seconds, attempts: 3
   discard_on ActiveJob::DeserializationError
   discard_on Billing::Client::NotFound   # permanent: log it, do not retry
@@ -77,3 +77,6 @@ Add `rescue_from`/`after_discard` hooks to report permanent failures to the erro
 - [ ] queue name and priority chosen on purpose; pool/concurrency consistent
 - [ ] no secrets or PII in args (they appear in dashboards and logs)
 - [ ] timeouts on every network call inside the job
+
+## Language of the output
+- **Language:** write the whole output, headings and labels included, in the user's language; translate the template headings. Keep the emoji severity markers (🔴 🟡 🟢 💬 👍) and code, file paths and identifiers unchanged.

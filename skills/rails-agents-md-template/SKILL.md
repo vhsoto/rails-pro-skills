@@ -17,7 +17,7 @@ Coding agents read a project instruction file at the start of a session: `AGENTS
 ## Step 1: Inspect before writing (never guess)
 Run and read:
 ```bash
-cat .ruby-version .tool-versions 2>/dev/null; grep -E "^\s+rails \(" Gemfile.lock
+cat .ruby-version .tool-versions 2>/dev/null; grep -E "^    rails \(" Gemfile.lock
 ls; ls app app/* -d; ls spec test 2>/dev/null | head
 grep -E "rspec|minitest|factory_bot|rubocop|standard|brakeman|pundit|cancancan|devise|sidekiq|solid_queue|turbo|stimulus|importmap|vite|esbuild|tailwind|view_component|kamal|strong_migrations|bullet" Gemfile
 cat bin/dev Procfile.dev 2>/dev/null; cat config/database.yml | head -30

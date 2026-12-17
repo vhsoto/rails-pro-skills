@@ -38,10 +38,10 @@ A failed concurrent build leaves an INVALID index: drop it (`DROP INDEX CONCURRE
 - Nullable, or with a constant default: safe on Postgres 11+ (no rewrite). A volatile default (`now()`, `gen_random_uuid()`) rewrites the table: add nullable, backfill, then set the default.
 - **NOT NULL on an existing column**: add a check constraint first, validate it separately, then set NOT NULL:
 ```ruby
-add_check_constraint :users, "email IS NOT NULL", name: "users_email_null", validate: false   # deploy 1
-validate_check_constraint :users, name: "users_email_null"                                     # deploy 1, separate migration
-change_column_null :users, :email, false                                                       # PG 12+ uses the validated constraint
-remove_check_constraint :users, name: "users_email_null"
+add_check_constraint :users, "email IS NOT NULL", name: "users_email_null", validate: false   # migration 1
+validate_check_constraint :users, name: "users_email_null"                                     # migration 2 (separate migration)
+change_column_null :users, :email, false                                                       # migration 3: PG 12+ uses the validated constraint, no full scan
+remove_check_constraint :users, name: "users_email_null"                                       # migration 3
 ```
 
 **Add a foreign key**
@@ -62,11 +62,11 @@ validate_foreign_key :comments, :posts
 
 **Rename a column or table**: don't. Add the new column, dual-write (callback or DB trigger), backfill, switch reads, stop writing the old, then drop it (as above). `rename_column` breaks running old code instantly.
 
-**Change a column type**: usually rewrites the table. Add a new column of the new type, dual-write, backfill in batches, swap reads, drop the old one. Widening `varchar(n)` to larger/`text` and `int`→`bigint` differ: `int`→`bigint` rewrites; plan it as new-column copy for big tables (also do it **before** hitting 2.1 billion ids).
+**Change a column type**: usually rewrites the table. Add a new column of the new type, dual-write, backfill in batches, swap reads, drop the old one. Exceptions on Postgres: widening `varchar(n)` to a larger limit or to `text` is metadata-only (no rewrite; strong_migrations allows it). `int`→`bigint` **does** rewrite; plan it as a new-column copy for big tables (and do it **before** hitting 2.1 billion ids).
 
-**Add a unique index to existing data**: first find and resolve duplicates; build concurrently; consider `add_unique_constraint using_index`.
+**Add a unique index to existing data**: first find and resolve duplicates; build concurrently; consider `add_unique_constraint ..., using_index:` (Rails 7.1+).
 
-**Enum / lookup changes**: adding a value to a Postgres enum is safe; removing is not. Prefer string columns with a check constraint or an application enum for flexibility.
+**Enum / lookup changes**: adding a value to a Postgres enum is safe (on PG < 12 `ALTER TYPE ... ADD VALUE` cannot run inside a transaction, so use `disable_ddl_transaction!`; on any version the new value cannot be used in the same transaction); removing is not. Prefer string columns with a check constraint or an application enum for flexibility.
 
 **Drop a table**: remove all references, wait a full deploy cycle, then drop.
 

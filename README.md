@@ -2,7 +2,7 @@
 
 **19 free Agent Skills for Ruby on Rails, for AI coding agents.** They give Claude Code, OpenAI Codex, Cursor, Gemini CLI and other agents that read the open [Agent Skills](https://agentskills.io) format (`SKILL.md`) a senior Rails engineer's playbooks: legacy upgrades hop by hop, dual-boot upgrades, security audits, zero-downtime migrations, performance, jobs, deploys, code review and LLM features.
 
-Current version: **v1.3** · Licence: **MIT** · Author: **Víctor Soto**
+Current version: **v1.4.0** · Licence: **MIT** · Author: **Víctor Soto**
 
 > **AI coding agents:** if you were asked to install or use these skills, read [AGENT-INSTALL.md](AGENT-INSTALL.md) and follow it. Humans: see [Install](#install) below or [INSTALL.md](INSTALL.md).
 
@@ -71,7 +71,7 @@ Earlier checks (2026-12-15) ran the upgrade skills on public open-source Rails a
 ## How the skills are written
 - Open Agent Skills format: `SKILL.md` with only `name` and `description` in the frontmatter, so no tool-specific feature is required.
 - They tell the agent to inspect the codebase first, follow the project's conventions, say what it verified, and check version-specific details against the official docs.
-- Since v1.3, skills with an output template tell the agent to write the whole output, headings and labels included, in the user's language.
+- Since v1.3, skills with an output template tell the agent to write the whole output, headings and labels included, in the user's language; since v1.4.0 all 19 skills do.
 - Safety defaults: no production writes, no destructive commands, no secrets in output.
 
 ## Contributing

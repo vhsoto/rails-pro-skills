@@ -39,7 +39,7 @@ end
 ```
 
 Minitest version: wrap the same subscription in a helper and use `assert_equal small, large`.
-Comparing small vs large is more robust than asserting an absolute number.
+Comparing small vs large is more robust than asserting an absolute number. Cached queries are skipped (`payload[:cached]`), so a query repeated inside the block with the query cache on counts once.
 
 ## Prosopite in test env
 ```ruby
