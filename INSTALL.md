@@ -2,7 +2,7 @@
 
 Each skill is a folder with a `SKILL.md` file (YAML frontmatter + instructions) and, for some, helper files (templates, checklists). Agents that support the open **Agent Skills** format load a skill when your request matches it, or when you invoke it by name. See [COMPATIBILITY.md](COMPATIBILITY.md) for which tools and where each one looks.
 
-Get the pack: clone it (`git clone https://github.com/vhsoto/rails-pro-skills /tmp/rails-pro-skills`) or download and unzip [rails-pro-skills-v1.3.zip](https://github.com/vhsoto/rails-pro-skills/releases/download/v1.3/rails-pro-skills-v1.3.zip). The examples below call the folder that contains `skills/` and `scripts/` `/path/to/rails-pro-skills`; replace it with the real path (for example `/tmp/rails-pro-skills`). Then **open a terminal in the root of your Rails app** and use one of the methods below. With `--project`, the script installs into the folder you run it from, so running it inside the unzipped pack would install the skills into the pack itself.
+Get the pack: clone it (`git clone https://github.com/vhsoto/rails-pro-skills /tmp/rails-pro-skills`) or download and unzip the zip from the [latest release](https://github.com/vhsoto/rails-pro-skills/releases/latest). The examples below call the folder that contains `skills/` and `scripts/` `/path/to/rails-pro-skills`; replace it with the real path (for example `/tmp/rails-pro-skills`). Then **open a terminal in the root of your Rails app** and use one of the methods below. With `--project`, the script installs into the folder you run it from, so running it inside the unzipped pack would install the skills into the pack itself.
 
 ## Fastest: the install script
 ```bash
