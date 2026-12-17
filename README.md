@@ -32,7 +32,7 @@ Or just ask your agent: *"Read AGENT-INSTALL.md in /tmp/rails-pro-skills and ins
 
 Then ask in plain language ("review my last commit", "plan the upgrade of this app to Rails 8") or invoke a skill by name (`/rails-code-review` in Claude Code, `$rails-code-review` in Codex).
 
-Agents that read `AGENTS.md` but not `SKILL.md` can use the fallback: `python3 /tmp/rails-pro-skills/scripts/build_agents_md.py` (adds an index to `AGENTS.md` and copies the skills to `.rails-skills/`).
+Agents that read `AGENTS.md` but not `SKILL.md` can use the fallback, run from the root of your Rails app: `python3 /tmp/rails-pro-skills/scripts/build_agents_md.py` (adds an index to `AGENTS.md` and copies the skills to `.rails-skills/`).
 
 ## Skills
 

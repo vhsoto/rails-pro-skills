@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.3.1 — 2026-12-16
+- Docs: INSTALL.md now says to run the install commands from the root of your Rails app (not from the unzipped pack) and links the release zip; README says to run the AGENTS.md fallback from the Rails app. No changes to the skills themselves.
+
 ## v1.3 — 2026-12-16
 - Output language: every skill with an output or report template now tells the agent to write the whole output, headings and labels included, in the user's language, translating the template headings and keeping emoji severity markers. Fixes reviews that mixed English headings with prose in the user's language. Affected: rails-code-review, rails-security-audit, rails-legacy-upgrade-assessment, rails-legacy-hop-upgrade, rails-upgrade-dual-boot, rails-gem-upgrades, rails-auth-authorization, rails-caching-strategy, rails-refactor-fat-model, rails-safe-migrations, rails-production-debugging, and rails-agents-md-template (explanation to the user; the generated AGENTS.md keeps the repository's language).
 - Docs: added the tip to start a new agent session after installing, because newly installed skills may not appear as invocable until then (seen with Claude Code).
