@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.1 — 2026-12-17
+- COMPATIBILITY.md: explicit row for Grok Build (xAI), which loads SKILL.md from `.agents/skills/` and `.cursor/skills/` (grok.com/help/customization/skills); note that Agent Skills is now hosted by the Agentic AI Foundation (2026-12-16).
+- rails-legacy-upgrade-assessment: Ruby 3.3 is in "legacy maintenance" (the phase was renamed with 3.3.14); minimum patched Ruby releases after the 2026-11-18 security advisory (3.3.14, 3.4.13, 4.0.10).
+
 ## v1.4.0 — 2026-12-16
 Technical review of all 19 skills against the official Rails guides and release notes (4.2 to 8.1), ruby-lang.org, rubyonrails.org/maintenance and the gems' own docs, with the commands and snippets run on Rails 8.1.4.1 and 7.2.4 apps (Ruby 3.3, PostgreSQL 17).
 - rails-legacy-upgrade-assessment: support status corrected (Dec 2026: only Rails 8.1 gets security fixes; Ruby 3.2 and older are EOL); bundler-audit command fixed when the gem is not in the Gemfile; autoloader note made precise.
