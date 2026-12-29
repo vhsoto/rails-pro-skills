@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.4.2 — 2026-12-29
+- rails-legacy-upgrade-assessment: Ruby 4.1.0 (released 2026-12-25) is the newest stable series; target-Ruby advice and the ZJIT recommendation from the 4.1 release notes.
+
 ## v1.4.1 — 2026-12-17
 - COMPATIBILITY.md: explicit row for Grok Build (xAI), which loads SKILL.md from `.agents/skills/` and `.cursor/skills/` (grok.com/help/customization/skills); note that Agent Skills is now hosted by the Agentic AI Foundation (2026-12-16).
 - rails-legacy-upgrade-assessment: Ruby 3.3 is in "legacy maintenance" (the phase was renamed with 3.3.14); minimum patched Ruby releases after the 2026-11-18 security advisory (3.3.14, 3.4.13, 4.0.10).
